@@ -37,6 +37,7 @@ type BsApi = {
   readImage?: (rel: string) => Promise<string>;
   [key: string]: unknown;
 };
+declare const Icons: { icon(name: string): string; decorate(root: ParentNode): void };
 type ImageSetApi = { iconSource(entry: unknown): string | null; chosen(entry: unknown, imageId: unknown): string | null };
 type ImageCropApi = { style(crop: unknown): string; get(entry: unknown, surface: string): unknown; rect(nw: number, nh: number, crop: unknown, w: number, h: number): { x: number; y: number; w: number; h: number } | null };
 type BsSaved = { cameras: Record<string, BsCamera>; bsel: string | null; linking: unknown; lsel: unknown; penMode: unknown; open: boolean; focus: Element | null; mode: string | null };
@@ -257,6 +258,7 @@ export type BoardShareFactory = { createBoardShareUI(deps: BsDeps): BoardShareUI
         <div class="row bs-preview-tools"><button class="b quiet sm" type="button" data-bs-zoom="out" aria-label="縮小">−</button><button class="b quiet sm" type="button" data-bs-zoom="fit">全体を表示</button><button class="b quiet sm" type="button" data-bs-zoom="in" aria-label="拡大">＋</button><span class="small muted">ホイールで拡大縮小、ドラッグで移動</span></div>
         <div class="bs-preview" tabindex="0" aria-label="受け取ったボードの全体"><img src="${incoming!.url}" alt="受け取ったボードの全体" draggable="false"></div>
         <div class="modal-actions row"><button class="b quiet" type="button" data-vclose data-bs-incoming-close>閉じる</button><button class="b primary" type="button" data-bs-incoming-pick>取り込む…</button></div>`;
+      if (typeof Icons !== "undefined" && Icons && Icons.decorate) Icons.decorate(v);
       $("veil").hidden = false;
       const img = v.querySelector<HTMLImageElement>(".bs-preview img")!;
       if (img.complete && img.naturalWidth) zoomPreview("fit"); else img.addEventListener("load", () => zoomPreview("fit"), { once: true });
@@ -282,6 +284,7 @@ export type BoardShareFactory = { createBoardShareUI(deps: BsDeps): BoardShareUI
           memos.map(m => `<label><input type="checkbox" data-bs-memo="${esc(m.id)}" ${choice.memos[m.id] === false ? "" : "checked"}>${esc(String(m.text || "").split("\n")[0]!.slice(0, 60) || "（空のメモ）")}</label>`).join("")}</fieldset>` : ""}
         <p class="small muted">線は、両端を取り込んだものだけ追加します。今のボードの右側の空いた所に、受け取った並びのまま置きます。保存（履歴に残す）は、いつもどおり「保存」で行います。</p></div>
         <div class="modal-actions row"><span class="small muted" id="bs-incoming-count" role="status"></span><button class="b quiet" type="button" data-bs-incoming-back>戻る</button><button class="b primary" type="submit">取り込む</button></div></form>`;
+      if (typeof Icons !== "undefined" && Icons && Icons.decorate) Icons.decorate($("viewer"));
       updateIncomingCount();
       ($("viewer").querySelector<HTMLElement>("#bs-incoming-form input:checked") || $("viewer").querySelector<HTMLElement>("#bs-incoming-form input"))?.focus();
     }

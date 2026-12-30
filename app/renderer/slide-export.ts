@@ -6,6 +6,7 @@ declare const toast: (message: string) => void;
 declare const UIAccess: { reportError(message: string, form?: Element | null): void };
 declare const S: { world: Record<string, unknown>; entries: unknown[] };
 declare const ndrag: unknown;
+declare const Icons: { icon(name: string): string; decorate(root: ParentNode): void };
 declare const freeGraphDrag: unknown;
 declare const timelineController: { waitForSave(): Promise<unknown> };
 declare const storyUI: { waitForSave?(): Promise<unknown> } | undefined;
@@ -387,6 +388,7 @@ export type SlideExportFactory = { createSlideExportUI(deps: SlideDeps): SlideEx
               <button class="b primary" type="submit" id="slide-export-submit" disabled>連番 PNG を書き出す</button>
             </div>
           </form>`;
+        if (typeof Icons !== "undefined" && Icons && Icons.decorate) Icons.decorate(viewer);
         renderChapters();
         $('veil').hidden = false;
         viewer.querySelector<HTMLElement>('[name="slide-size"]:checked')?.focus();

@@ -213,6 +213,8 @@ h2.sh .c{color:var(--muted);font-weight:400;font-size:13px;font-variant-numeric:
 .subtabs button:focus-visible,.seg button:focus-visible,.nav button:focus-visible,.facet-chip .x:focus-visible{outline-offset:-2px}
 .subtabs [role="tab"] .icon{width:15px;height:15px;opacity:.85}
 .bookbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+/* 検索欄・並び・ビューの選択欄は、同じ行のボタン（.b.sm、28px）と高さを揃える。 */
+.bookbar :is(input,select),.diagram-toolbar select{min-height:28px;font-size:12px;padding-block:0;line-height:calc(28px - 8px)}
 .bookbar input{flex:1 1 200px;max-width:340px}
 .seg{display:inline-flex;gap:2px;padding:2px;border-radius:var(--r-field);background:var(--raise);align-items:center}
 .seg button{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:calc(var(--r-field) - 2px);background:none;min-height:28px;padding:0 10px;color:var(--fg);cursor:pointer;white-space:nowrap;font-size:12px;line-height:calc(28px - 8px);font-weight:500}
@@ -306,7 +308,7 @@ h2.sh .c{color:var(--muted);font-weight:400;font-size:13px;font-variant-numeric:
 .facet-toggle-icon .icon{width:18px;height:18px}
 /* 絞り込み: 広い画面では左の列。畳むと 44px の細い列に、絞り込みの記号と選んだ数だけを残す（縦書きにしない）。 */
 @media(min-width:1000px){
-  .book-layout:has(details[data-facet-tab][open])>.facets-resize{display:block}
+  .book-layout:has(>#facets:not([hidden]):not(:empty)):has(details[data-facet-tab][open])>.facets-resize{display:block}
   .book-layout>#facets>details>summary{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:8px;min-height:44px;margin:0 0 8px;padding:8px 2px;border-bottom:1px solid var(--line);border-radius:0;background:var(--surface);font-size:13px;font-weight:600;list-style:none}
   .book-layout>#facets>details>summary::-webkit-details-marker{display:none}
   .book-layout>#facets>details>summary::before{display:none}

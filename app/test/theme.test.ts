@@ -125,7 +125,7 @@ test('既定のベース（ニュートラル）は共有テーマ Neutral の�
     for (const [name, hex] of Object.entries((neutral as Record<string, Record<string, string>>)[theme]!)) assert.equal(tokens[name], hex, `${theme} --${name} が Neutral と違う`);
 });
 
-test('どのベースでも、両方の配色で本文・補足・入力の境界・状態色・アクセントカラーが基準を満たす', () => {
+test('どのベースでも、両方の配色で本文・補足・入力の境界・状態色・アクセントカラーが基準を満たす（Neutral と同じ基準）', () => {
   const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '../renderer/style.css'), 'utf8');
   const lightBlock = css.slice(css.indexOf(':root[data-theme="light"]{'), css.indexOf('}', css.indexOf(':root[data-theme="light"]{')));
   const tone = (theme: string, name: string): string => new RegExp(`--${name}:(#[0-9a-f]{6});`).exec(theme === 'dark' ? css : lightBlock)![1]!;
@@ -136,14 +136,52 @@ test('どのベースでも、両方の配色で本文・補足・入力の境�
       const at = (label: string, fg: string, need: number): void => { const r = Theme.contrast(fg, v[s]!); assert.ok(r >= need, `${b.name} ${theme} ${label}/${s} ${r.toFixed(2)}`); };
       at('本文', v.fg, 4.5); at('補足', v.muted, 4.5); at('入力の境界', v['control-line'], 3);
       for (const k of ['warn', 'ok', 'ng']) at(k, tone(theme, k), 4.5);
-      // アクセントの文字は、地と面の上で確かめる（raise の上は薄い面のアクセントの面を使う）。
-      for (const p of Theme.PRESETS) { const set = Theme.accentFor(p.id, theme, b.id) || { accent: theme === 'light' ? '#1f6fd0' : '#3791fc', ink: theme === 'light' ? '#1569c4' : '#63a8ff', soft: theme === 'light' ? '#dcebff' : '#293d54' }; for (const s of ['bg', 'surface']) { const r = Theme.contrast(set.ink, v[s]); assert.ok(r >= 4.5, `${b.name} ${theme} ${p.name} 文字/${s} ${r.toFixed(2)}`); } at(p.name + ' 塗り', set.accent, 3); }
+      // アクセントの文字は、地・面・浮き面の上で確かめる。
+      for (const p of Theme.PRESETS) {
+        const set = Theme.accentFor(p.id, theme, b.id) || { accent: theme === 'light' ? '#1f6fd0' : '#3791fc', ink: theme === 'light' ? '#1569c4' : '#63a8ff', soft: theme === 'light' ? '#dcebff' : '#293d54', on: '#ffffff' };
+        for (const s of ['bg', 'surface', 'raise']) { const r = Theme.contrast(set.ink, v[s]); assert.ok(r >= 4.5, `${b.name} ${theme} ${p.name} 文字/${s} ${r.toFixed(2)}`); }
+        assert.ok(Theme.contrast(set.ink, set.soft) >= 4.5, `${b.name} ${theme} ${p.name} 選択の文字 ${Theme.contrast(set.ink, set.soft).toFixed(2)}`);
+        assert.ok(Theme.contrast(v.muted, set.soft) >= 4.5, `${b.name} ${theme} ${p.name} 選択の補足 ${Theme.contrast(v.muted, set.soft).toFixed(2)}`);
+        assert.ok(readableOn(set), `${b.name} ${theme} ${p.name} 主ボタンの字`);
+        at(p.name + ' 塗り/地', set.accent, 3); at(p.name + ' 塗り/面', set.accent, 3);
+      }
     }
-    for (const color of ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#808080', '#ffffff', '#000000']) {
+    for (const color of ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#808080', '#ffffff', '#000000', '#3791fc']) {
       const set = Theme.accentFor(color, theme, b.id)!, g = Theme.groundFor(theme, b.id);
-      assert.ok(Math.min(Theme.contrast(set.ink, g.bg), Theme.contrast(set.ink, g.surface), Theme.contrast(set.ink, set.soft)) >= 4.5, `${b.name} ${theme} カスタム ${color}`);
+      assert.ok(Math.min(Theme.contrast(set.ink, g.bg), Theme.contrast(set.ink, g.surface), Theme.contrast(set.ink, g.raise), Theme.contrast(set.ink, set.soft)) >= 4.5, `${b.name} ${theme} カスタム ${color} ${set.ink}`);
+      assert.ok(readableOn(set), `${b.name} ${theme} カスタム ${color} 主ボタンの字`);
     }
   }
+});
+
+test('高コントラストは、どのベースでも本文 7:1・補足 4.5:1・境界 3:1 を満たす（ベースの値で上書きしない）', () => {
+  const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '../renderer/style.css'), 'utf8');
+  const grab = (block: string): Record<string, string> => Object.fromEntries([...block.matchAll(/--([a-z0-9-]+):\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim()]));
+  const lightBlock = css.match(/:root\[data-theme="light"\]\{([^}]*)\}/)![1]!;
+  const darkHc = grab(css.match(/:root\[data-contrast="more"\]\{([^}]*)\}/)![1]!);
+  const lightHc = { ...grab(lightBlock), ...grab(css.match(/:root\[data-theme="light"\]\[data-contrast="more"\]\{([^}]*)\}/)![1]!) };
+  for (const b of Theme.BASES) for (const theme of ['dark', 'light']) {
+    const v = (b as unknown as Record<string, Record<string, string>>)[theme]!;
+    const hc = theme === 'light' ? lightHc : darkHc;
+    // 高コントラストのとき、baseVars は fg・muted・line・control-line を返さない（HC の CSS 値が効く）。
+    const vars = Theme.baseVars(b.id, theme, true);
+    if (b.id !== Theme.BASES[0]!.id) {
+      assert.ok(vars, `${b.name} ${theme} baseVars`);
+      for (const k of ['fg', 'muted', 'line', 'control-line']) assert.equal(vars[k], undefined, `${b.name} ${theme} ${k} を上書きしない`);
+    }
+    for (const s of ['bg', 'surface', 'raise']) {
+      const r1 = Theme.contrast(hc.fg!, v[s]!); assert.ok(r1 >= 7, `${b.name} ${theme} HC 本文/${s} ${r1.toFixed(2)}`);
+      const r2 = Theme.contrast(hc.muted!, v[s]!); assert.ok(r2 >= 4.5, `${b.name} ${theme} HC 補足/${s} ${r2.toFixed(2)}`);
+      const r3 = Theme.contrast(hc['control-line']!, v[s]!); assert.ok(r3 >= 3, `${b.name} ${theme} HC 境界/${s} ${r3.toFixed(2)}`);
+    }
+  }
+});
+
+test('ベースを変えるとガラス面の半透明も、そのベースの地と浮き面の色味になる', () => {
+  const vars = Theme.baseVars('walnut', 'dark')!;
+  assert.ok(vars['glass-bar'] && vars['glass'], 'glass の値を返す');
+  assert.notEqual(vars['glass-bar'], Theme.baseVars('neutral', 'dark')?.['glass-bar'] ?? 'rgb(33 35 38/.86)', 'Neutral の値のままにしない');
+  assert.match(vars['glass-bar']!, /^rgb\(36 28 21\//, 'ウォールナットの地から作る');
 });
 
 test('ベースカラーを覚えて当て、既定に戻すとCSSの値に任せる', () => {

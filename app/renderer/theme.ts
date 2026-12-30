@@ -22,16 +22,16 @@ export type ThemeApi = {
   derive(input: string, theme: string, baseId?: string): string;
   accentSet(accent: string, theme: string, baseId?: string): Accent;
   accentFor(choice: string | null | undefined, theme: string, baseId?: string): Accent | null;
-  baseVars(baseId: string, theme: string): Record<string, string> | null;
+  baseVars(baseId: string, theme: string, highContrast?: boolean): Record<string, string> | null;
   baseOf(id: string): Base;
-  groundFor(theme: string, base?: string): { bg: string; surface: string; muted: string };
+  groundFor(theme: string, base?: string): { bg: string; surface: string; raise: string; muted: string };
   contrast(a: string, b: string): number;
   apca(text: string, ground: string): number;
   CHOICES: string[];
   CONTRAST: string[];
   PRESETS: Preset[];
   BASES: Base[];
-  GROUND: Record<string, { bg: string; surface: string; muted: string }>;
+  GROUND: Record<string, { bg: string; surface: string; raise: string; muted: string }>;
   KEY: string; ACCENT_KEY: string; BASE_KEY: string; CONTRAST_KEY: string;
 };
 let create: (win: WinLike) => {
@@ -71,10 +71,10 @@ let create: (win: WinLike) => {
   ];
   const baseOf = (id: string): Base => BASES.find((b) => b.id === id) || BASES[0]!;
   // 差し色の字を確かめる地（そのベース・配色の地と面）。補足の字が薄い面の上でも読めるように、補足の色も持つ。
-  const groundFor = (theme: string, base?: string): { bg: string; surface: string; muted: string } => {
+  const groundFor = (theme: string, base?: string): { bg: string; surface: string; raise: string; muted: string } => {
     const b = baseOf(base ?? BASES[0]!.id);
     const t = theme === 'light' ? b.light : b.dark;
-    return { bg: t.bg!, surface: t.surface!, muted: t.muted! };
+    return { bg: t.bg!, surface: t.surface!, raise: t.raise!, muted: t.muted! };
   };
   const GROUND = { dark: groundFor('dark'), light: groundFor('light') };
   // 差し色。既定のブルーは共有テーマ Neutral のアクセント（accent-solid / accent-ink / accent-tint）。
@@ -138,7 +138,9 @@ let create: (win: WinLike) => {
     let out = fit({ L, C, H: base.H });
     for (let i = 0; i < 60; i++) {
       const soft = mix(out, g.surface, theme === 'dark' ? 0.2 : 0.02);
-      const ok = dark ? contrast(out, g.surface) >= NEED && contrast(out, g.bg) >= NEED : contrast(out, g.bg) >= NEED && contrast(out, '#ffffff') >= NEED && contrast(out, soft) >= NEED;
+      const ok = dark
+        ? contrast(out, g.surface) >= NEED && contrast(out, g.bg) >= NEED && contrast(out, g.raise) >= NEED
+        : contrast(out, g.bg) >= NEED && contrast(out, g.raise) >= NEED && contrast(out, '#ffffff') >= NEED && contrast(out, soft) >= NEED;
       if (ok) break;
       L += dark ? 0.01 : -0.01; out = fit({ L, C, H: base.H });
     }
@@ -167,13 +169,23 @@ let create: (win: WinLike) => {
     return hex(choice) ? accentSet(derive(String(choice), theme, baseId), theme, baseId) : accentFor('blue', theme, baseId);
   }
   // ベースの値をCSSのトークンにする。既定のベースはnull（style.cssの値を使う）。
-  function baseVars(baseId: string, theme: string): Record<string, string> | null {
+  // 高コントラストのときは、本文・補足・境界を高コントラスト用の CSS の値に任せる（ベースの値で上書きしない）。
+  // ガラス面の半透明の色は、ベースの地と浮き面から作る（Neutral の値のままだと色味が合わない）。
+  function baseVars(baseId: string, theme: string, highContrast = false): Record<string, string> | null {
     const b = baseOf(baseId);
     if (b.id === BASES[0]!.id) return null;
     const v = theme === 'light' ? b.light : b.dark;
-    return Object.fromEntries(Object.entries(v).map(([k, x]) => ['--' + k, x]));
+    const out = Object.fromEntries(Object.entries(v).map(([k, x]) => ['--' + k, x]));
+    if (highContrast) {
+      for (const k of ['fg', 'muted', 'line', 'control-line']) delete out[k];
+      return out;
+    }
+    const rgb = (h: string): string => toRgb(h).map((x) => Math.round(x * 255)).join(' ');
+    out['glass-bar'] = `rgb(${rgb(v.bg!)}/${theme === 'dark' ? '.86' : '.88'})`;
+    out['glass'] = `rgb(${rgb(v.raise!)}/${theme === 'dark' ? '.94' : '.96'})`;
+    return out;
   }
-  const BASE_VARS = ['bg', 'surface', 'raise', 'line', 'canvas', 'fg', 'muted', 'control-line'].map((k) => '--' + k);
+  const BASE_VARS = ['bg', 'surface', 'raise', 'line', 'canvas', 'fg', 'muted', 'control-line', 'glass-bar', 'glass'].map((k) => '--' + k);
 
   create = function (win: WinLike) {
     const media = win.matchMedia ? win.matchMedia('(prefers-color-scheme: light)') : { matches: false, addEventListener() {} };
@@ -192,7 +204,7 @@ let create: (win: WinLike) => {
       el.dataset.theme = resolve(choice, media.matches);
       el.dataset.mode = el.dataset.theme; // 共有テーマの契約（data-mode）にも揃える
       el.dataset.contrast = contrastMode();
-      const base = readBase(), set = accentFor(readAccent(), el.dataset.theme!, base), vars = baseVars(base, el.dataset.theme!) || {}, style = el.style;
+      const base = readBase(), hc = el.dataset.contrast === 'more', set = accentFor(readAccent(), el.dataset.theme!, base), vars = baseVars(base, el.dataset.theme!, hc) || {}, style = el.style;
       el.dataset.base = base;
       if (style) {
         for (const name of BASE_VARS) vars[name] ? style.setProperty(name, vars[name]!) : style.removeProperty(name);

@@ -1259,6 +1259,7 @@ function paintArtGallery() {
   $("viewer").classList.remove("image-editor", "site-export-viewer", "bs-incoming-viewer");
   $("viewer").classList.add("art-gallery-viewer");
   $("viewer").innerHTML = `<div class="vh"><h3 id="vt">${esc(e.name)}のイラスト</h3><button class="b quiet icon-btn" type="button" data-vclose data-icon="close" aria-label="閉じる" title="閉じる"></button></div><div class="art-gallery-bar"><button class="b quiet sm" type="button" data-gallery-toggle>${grid ? Icons.icon("fit") + "拡大表示" : "一覧"}</button><span class="small muted">${artGallery!.index + 1} / ${items.length}</span></div>${grid ? `<div class="art-gallery-grid">${items.map((it, i) => `<button type="button" class="art-gallery-thumb${it.image === item.image ? " is-current" : ""}" data-gallery-thumb="${i}"><img src="${assetURL(it.image)}" alt="${esc(e.name)}のイラスト${i + 1}" draggable="false" loading="lazy">${it.caption ? `<span>${esc(it.caption)}</span>` : ""}</button>`).join("")}</div>` : `<div class="art-gallery-stage"><button type="button" class="b quiet" data-gallery-nav="-1" aria-label="前のイラスト">‹</button><figure><img src="${assetURL(item.image)}" alt="${esc(e.name)}のイラスト${artGallery!.index + 1}" draggable="false"><figcaption>${esc(item.caption || "")}</figcaption></figure><button type="button" class="b quiet" data-gallery-nav="1" aria-label="次のイラスト">›</button></div>`}`; Icons.decorate($("viewer"));
+  Icons.decorate($("viewer"));
   $("veil").hidden = false;
 }
 function openArtGallery(id: string, startImage?: string | null) {
@@ -2924,6 +2925,7 @@ document.addEventListener("click", async (ev) => {
     const n = S.board.items.find((i) => i.id === d.editmemo)!;
     const el = $("board").querySelector(`[data-bi="${n.id}"]`);
     $("viewer").innerHTML = `<div class="vh"><h3 id="vt">メモ編集</h3><button class="b quiet icon-btn" data-vclose data-icon="close" aria-label="閉じる" title="閉じる"></button></div><label class="sr" for="memo-ed">メモ</label><textarea id="memo-ed" rows="10">${esc(n.text)}</textarea><div class="modal-actions row"><button class="b quiet" data-vclose>キャンセル</button><button class="b primary" type="button" data-memook="${n.id}">OK</button></div>`; Icons.decorate($("viewer"));
+    Icons.decorate($("viewer"));
     $("veil").hidden = false;
     $("memo-ed").focus();
   } else if (d.memook) {

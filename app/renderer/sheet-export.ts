@@ -7,6 +7,7 @@ declare const toast: (message: string) => void;
 declare const UIAccess: { reportError(message: string, form?: Element | null): void };
 declare const S: { world: Record<string, unknown>; entries: SheetEntry[] };
 declare const ImageSet: { list(entry: unknown): { image: string; caption?: string }[] } | undefined;
+declare const Icons: { icon(name: string): string; decorate(root: ParentNode): void };
 type SheetEntry = {
   id: string; name?: string; desc?: string; image?: string | null; icon?: string | null;
   tags?: Record<string, string[]>; tagPositions?: Record<string, string>;
@@ -91,6 +92,7 @@ export type SheetExportFactory = { createSheetExportUI(deps: SheetDeps): SheetEx
             </fieldset>
           </div><div class="sheet-preview"><p class="small muted" id="sheet-status" role="status">仕上がりを作成しています…</p><div class="busy-bar" id="sheet-busy" hidden><span></span></div><div id="sheet-pages"></div></div></div>
           <div class="modal-actions row"><button class="b quiet" type="button" data-vclose>キャンセル</button><button class="b primary" type="submit">人物シートを書き出す</button></div></form>`;
+        if (typeof Icons !== "undefined" && Icons && Icons.decorate) Icons.decorate(viewer);
         $('veil').hidden = false;
         viewer.querySelector<HTMLElement>('[name="sheet-size"]:checked')?.focus();
         preview();

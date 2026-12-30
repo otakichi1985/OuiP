@@ -9,6 +9,7 @@ declare const ndrag: unknown;
 declare const freeGraphDrag: unknown;
 declare const timelineController: { waitForSave(): Promise<unknown> };
 declare const storyUI: { waitForSave?(): Promise<unknown> } | undefined;
+declare const Icons: { icon(name: string): string; decorate(root: ParentNode): void };
 
 type SiteState = typeof S;
 type SiteApi = {
@@ -56,6 +57,7 @@ export type SiteExportFactory = { createSiteExportUI(deps: SiteDeps): SiteExport
       ${group('mapIds','地図',(world.maps as { id: string; name: string }[])||[],'背景画像と選んだ場所のピンを掲載します。画像自体に書かれた地名などは残ります。')}
       ${group('storyIds','小説・プロット',(state.stories||[]).map(s=>({id:s.id,name:`${s.title}（${s.kind}）`})),'選んだ小説・プロットの構成メモと本文を掲載します。')}
       <p class="small muted">最大500項目・30図。画像を多く含む場合は、書き出し前にサイズを確認します。書き出したファイルを渡した相手は、内容のコピーや再共有ができます。</p><div class="export-progress" id="site-export-progress" hidden><div class="export-progress-track"><span></span></div><span class="small muted" id="site-export-progress-label" role="status"></span></div></div><div class="modal-actions row"><span class="small muted" id="site-selection-count" role="status">掲載内容を選んでください</span><button class="b quiet" type="button" data-vclose>キャンセル</button><button class="b primary" type="submit">HTMLを書き出す</button></div></form>`;
+      if (typeof Icons !== 'undefined' && Icons && Icons.decorate) Icons.decorate($('viewer'));
       $('viewer').scrollTop = 0;
       $('veil').hidden=false;$('site-title').focus();update();
     }
