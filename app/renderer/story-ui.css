@@ -40,7 +40,7 @@
 .story-sidebar {
   position: sticky;
   top: 72px;
-  max-height: calc(100vh - 150px);
+  max-height: calc(100dvh - 150px);
   overflow: auto;
   overscroll-behavior: contain;
   display: flex;
@@ -126,7 +126,7 @@
 }
 
 .story-badge {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
   padding: 0 7px;
   border-radius: var(--r-pill, 999px);
@@ -136,7 +136,7 @@
 }
 
 .story-badge.kind-novel {
-  color: var(--accent);
+  background: var(--accent-soft); color: var(--accent-ink);
   border-color: var(--accent);
 }
 
@@ -169,7 +169,7 @@
 
 .story-main {
   min-width: 0;
-  max-height: calc(100vh - 150px);
+  max-height: calc(100dvh - 150px);
   overflow: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--line);
@@ -545,7 +545,7 @@
 
 .story-inline-ref:hover,
 .story-inline-ref:focus-visible {
-  color: var(--accent);
+  color: var(--accent-ink);
   background: var(--accent-soft);
 }
 

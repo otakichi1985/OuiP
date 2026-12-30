@@ -15,7 +15,7 @@
 .attr-table tbody tr:last-child td,.attr-view-table tbody tr:last-child td,.attr-promote-table tbody tr:last-child td{border-bottom:0}
 .attr-table tbody tr{cursor:pointer}
 .attr-table tbody tr:hover td{background:var(--wash)}
-.attr-table tbody tr.on td{background:var(--accent-soft);color:var(--accent)}
+.attr-table tbody tr.on td{background:var(--accent-soft);color:var(--accent-ink)}
 .attr-table .name,.attr-view-table .name,.attr-promote-table .name{font-weight:700;overflow-wrap:anywhere}
 .attr-table .num,.attr-view-table .num,.attr-promote-table .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .attr-view-table .chk,.attr-promote-table .chk{text-align:center;width:5.8em}

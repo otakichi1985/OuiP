@@ -1,0 +1,6 @@
+/* 画面の書体（OFL）。共有書体ライブラリの既定は Gen Interface JP の 1 つ（可変版）。
+   英数字も同じ書体で表示する（別に英数字用の書体は同梱しない）。
+   Gen Interface JP Variable 0.9.0 / SIL Open Font License 1.1（ライセンス全文は fonts/ 以下）。
+   太さは 100〜800、光学サイズは 8〜32（14 が Normal、32 が Display）。font-optical-sizing: auto で文字の大きさに合わせ、約物幅（PNWD）は既定の 83 のまま。
+   上下の枠は skills/ui/assets/fonts/fonts.json の frame（ascent 82 / descent 11）に揃える。 */
+@font-face{font-family:"Gen Interface JP Variable";src:url("fonts/gen-interface-jp-variable/gen-interface-jp-variable.woff2") format("woff2");font-weight:100 800;font-style:normal;font-display:swap;ascent-override:82%;descent-override:11%;line-gap-override:0%}

@@ -10,13 +10,15 @@ OuiP bundles or builds upon the following third-party software, fonts, and icon 
 
 - **Lucide Icons** (`1.51.0`) — ISC License, Copyright (c) 2026 Lucide Icons and Contributors; Feather-derived icons under MIT License, Copyright (c) 2013-present Cole Bemis. Full license text is bundled in `app/renderer/icons-LICENSE.txt` (and embedded in exported viewer HTML pages). Source: https://lucide.dev/
 
+## Bundled UI Components
+
+- **sashimi UI** (`2.1.0`) — MIT License, Copyright (c) 2025 Yuto Hasegawa. Bundled unmodified as `app/share/sashimi/sui-bundle.css` (license in `app/share/sashimi/LICENSE`, version in `app/share/sashimi/VERSION`) and embedded in exported viewer HTML pages. Source: https://yuto-hasegawa.github.io/sashimi-ui
+
 ## Bundled Fonts
 
-License texts (`LICENSE`) are bundled under each `@fontsource/*` package folder in `resources/app/node_modules/@fontsource/`.
+License texts (`LICENSE`) are bundled beside the font files under `app/renderer/fonts/` and `app/share/fonts/`.
 
-- **@fontsource/shippori-mincho** (`5.3.0`) — SIL Open Font License 1.1 (`OFL-1.1`). Font project: Shippori Mincho.
-- **@fontsource/ibm-plex-sans** (`5.3.0`) — SIL Open Font License 1.1 (`OFL-1.1`). Font project: IBM Plex Sans.
-- **@fontsource/ibm-plex-sans-jp** (`5.3.1`) — SIL Open Font License 1.1 (`OFL-1.1`). Font project: IBM Plex Sans JP.
+- **Gen Interface JP** (`Variable` 0.9.0) — SIL Open Font License 1.1 (`OFL-1.1`). Font project: Gen Interface JP (https://github.com/yamatoiizuka/gen-interface-jp). The app bundles the variable font (`app/renderer/fonts/gen-interface-jp-variable/`). Exported viewer HTML pages and PNG images embed a subset of it (`app/share/fonts/`). The subset was made with `fontTools.subset` (one variable file covering weight 100–800 and optical size 8–32; ASCII, Latin-1, general punctuation, CJK punctuation, kana, fullwidth forms and JIS X 0208 level-1 kanji; `flavor="woff2"`).
 
 ## Production Node.js Dependencies
 

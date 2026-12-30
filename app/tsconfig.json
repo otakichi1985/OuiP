@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "target": "es2024",
+    "lib": ["es2024", "dom", "dom.iterable"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "types": ["node"],
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "checkJs": true,
+    "allowJs": true
+  },
+  "include": ["types/**/*.ts", "lib/**/*.ts", "renderer/**/*.ts", "share/**/*.ts", "main.ts", "test/**/*.ts", "../scripts/**/*.ts"],
+  "exclude": ["preload.js", "node_modules"]
+}
+

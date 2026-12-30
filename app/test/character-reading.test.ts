@@ -1,0 +1,36 @@
+const { test } = require('node:test');
+const assert: typeof import("node:assert/strict") = require("node:assert/strict");
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const os = require('node:os');
+const { Store } = require<import("../lib/store.ts").StoreModuleApi>("../lib/store.ts");
+const { History } = require<import("../lib/history.ts").HistoryModuleApi>("../lib/history.ts");
+
+test('人物の読み仮名は保存・部分更新・履歴復元で保持し、空に戻せる', async t => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ouip-reading-'));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const store = new Store(dir), history = new History(dir);
+  await store.init(); await history.init();
+  assert.equal((await store.updateWorld({ readingPlace: 'above' })).readingPlace, 'above', '世界の既定を変えられる');
+  const old = await store.saveEntry({ kind: '人物', name: '灯' });
+  assert.equal(old.reading, '');
+  const entry = await store.saveEntry({ ...old, reading: '  あかり  ' });
+  assert.equal(entry.reading, 'あかり');
+  const above = await store.saveEntry({ ...entry, readingPlace: 'above' });
+  assert.equal(above.readingPlace, 'above');
+  await history.save('読み追加');
+  const oid = await history.head();
+  const partial = await store.saveEntry({ id: entry.id, kind: entry.kind, name: entry.name, desc: '灯台守' });
+  assert.equal(partial.reading, 'あかり');
+  assert.equal(partial.readingPlace, 'above', '部分更新でも位置を保つ');
+  const below = await store.saveEntry({ ...partial, readingPlace: 'below' });
+  assert.equal(below.readingPlace, 'below', '世界の既定と違う下を選べる');
+  const clear = await store.saveEntry({ ...below, readingPlace: null });
+  assert.equal(clear.readingPlace, undefined, '世界の既定に戻すと印を消す');
+  await store.saveEntry({ ...clear, reading: '' });
+  assert.equal((await store.load()).entries[0].reading, '');
+  await history.save('読み解除');
+  await history.restore(oid!, '戻す');
+  assert.equal((await store.load()).entries[0]!.reading, 'あかり');
+  assert.equal((await store.load()).entries[0]!.readingPlace, 'above');
+});

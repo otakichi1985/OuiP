@@ -12,7 +12,7 @@ async function stopOwnedChild(child) {
     await Promise.race([once(child, 'close'), new Promise((_, reject) => setTimeout(() => reject(Error('owned Electron did not stop: ' + child.pid)), 3000))]);
   }
 }
-const { Store } = require("../lib/store");
+const { Store } = require("../lib/store.ts");
 function testPNG() {
   const chunk = (type, data) => {
     const body = Buffer.concat([Buffer.from(type), data]);
@@ -82,7 +82,7 @@ async function screenshotView(action, name) {
   }
   if (action === 'prepare') {
     await writes.idle(); await timelineController.waitForSave();
-    OuipTheme.set(name.startsWith('light') ? 'light' : 'dark'); OuipTheme.setAccent(name === 'appearance' ? 'indigo' : 'celadon'); OuipTheme.setBase(name === 'appearance' ? 'kinari' : 'charcoal'); OuipTheme.setContrast(name === 'contrast' ? 'more' : 'auto'); paintThemeChoice(); $('theme-menu').open = false;
+    OuipTheme.set(name.startsWith('light') ? 'light' : 'dark'); OuipTheme.setAccent(name === 'appearance' ? 'teal' : 'blue'); OuipTheme.setBase(name === 'appearance' ? 'beige' : 'neutral'); OuipTheme.setContrast(name === 'contrast' ? 'more' : 'auto'); paintThemeChoice();
     // Clear test-owned transient UI, never stored entries/graphs/board data.
     $('veil').hidden = true; $('viewer').replaceChildren();
     $('viewer').classList.remove('image-editor'); $('viewer').classList.remove('crop-editor'); $('viewer').scrollTop = 0;
@@ -125,7 +125,7 @@ async function screenshotView(action, name) {
       const prose = $('drawer').querySelector('.desc');
       assert(prose, 'detail description missing');
       const proseStyle = getComputedStyle(prose);
-      assert(proseStyle.fontFamily.includes('IBM Plex Sans') && Number(proseStyle.fontWeight) === 300, 'detail prose is not the lighter face');
+      assert(proseStyle.fontFamily.includes('Gen Interface JP Variable') && Number(proseStyle.fontWeight) === 400, 'detail prose uses the shared body face');
     }
     if (name === 'image') {
       const person = S.entries.find(e => e.kind === '人物' && e.image);
@@ -155,7 +155,7 @@ async function screenshotView(action, name) {
       node.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter',bubbles:true,cancelable:true}));
       assert($('free-node-form'), 'node editor did not open');
     }
-    if (name === 'appearance') $('theme-menu').open = true;
+    if (name === 'appearance') openSettings('appearance');
     await document.fonts.ready;
     for (const img of [...document.images].filter(visible)) {
       if (!img.complete || !img.naturalWidth) await img.decode();
@@ -169,7 +169,7 @@ async function screenshotView(action, name) {
   assert($('wspanel').hidden && !BoardShareUI.state.readOnly && !BoardShareUI.state.busy && !bsel && !linking && !lsel, 'board state remains active');
   assert(!document.querySelector('#viewer #graph-arrange-form'), 'stale alignment modal');
   const image = name === 'image', modal = image || name === 'graph-node' || attrView;
-  assert($('veil').hidden === !modal, 'unexpected modal/image state');
+  assert($('veil').hidden === !(modal || name === 'appearance'), 'unexpected modal/image state');
   assert(page === (name === 'story' ? 'story' : name === 'header' || name === 'appearance' ? 'world' : 'book'), 'wrong page: ' + page);
   assert(document.querySelector('[data-page][aria-current="page"]')?.dataset.page === page, 'selected page mismatch');
   let marker;
@@ -211,8 +211,8 @@ async function screenshotView(action, name) {
   } else {
     assert(visible($('p-world')) && !visible($('p-book')), 'overview not rendered');
     if (name === 'appearance') {
-      assert($('theme-menu').open && document.querySelector('[data-accent-choice="indigo"]').getAttribute('aria-pressed') === 'true', 'appearance menu not open with indigo');
-      marker = $('theme-menu').querySelector('.menu-pop');
+      assert(!$('veil').hidden && $('viewer').classList.contains('settings-viewer') && document.querySelector('[data-accent-choice="teal"]').getAttribute('aria-pressed') === 'true', 'appearance settings not open with teal');
+      marker = $('viewer').querySelector('[data-settings-pane="appearance"]');
     } else marker = $('world-image').querySelector('img');
   }
   assert(visible(marker), 'requested view marker not rendered');
@@ -433,7 +433,7 @@ async function freeGraphScenario() {
   check((await graph(id)).format === 'free' && !(await graph(id)).nodes.length, 'new diagram starts empty, not from characters');
   check((await graph(id)).grid.visible && (await graph(id)).grid.snap && (await graph(id)).grid.size === 30, 'grid defaults visible/snap/30');
   {
-    check(document.querySelectorAll('header .nav button > svg.icon').length === 4 && ['site-export-btn','save-btn','hist-btn','update-btn'].every(id => $(id).querySelector(':scope > svg.icon')), 'landmark icons sit beside the header labels');
+    check(document.querySelectorAll('header .nav button > svg.icon').length === 4 && ['save-btn','update-btn'].every(id => $(id).querySelector(':scope > svg.icon')), 'landmark icons sit beside the header labels');
     {
       // 副操作も、地と違う面を持つ（文字だけを並べると操作と分からない。NN/g の手掛かりの研究。2026-11-01）。
       const surface = el => getComputedStyle(el).backgroundColor;
@@ -444,31 +444,35 @@ async function freeGraphScenario() {
     }
     check($('w-author').placeholder.includes('閲覧用ページ'), 'author name placeholder names the exports');
     {
-      const menu = $('theme-menu'), pick = choice => { menu.open = true; document.querySelector(`[data-theme-choice="${choice}"]`).click(); };
+      // 外観（明るさ・ベース色・アクセントカラー・高コントラスト）は設定の「外観」タブにまとめた（2026-12-29）。
+      openSettings(); click('[data-settings-tab="appearance"]');
+      const pick = choice => { document.querySelector(`[data-theme-choice="${choice}"]`).click(); };
       const token = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
       pick('light');
-      check(document.documentElement.dataset.theme === 'light' && token('--bg') === '#f5f6f8' && document.querySelector('[data-theme-choice="light"]').getAttribute('aria-pressed') === 'true' && !menu.open, 'appearance menu switches to light, marks the choice and closes');
+      check(document.documentElement.dataset.theme === 'light' && document.documentElement.dataset.mode === 'light' && token('--bg') === '#f3f4f6' && document.querySelector('[data-theme-choice="light"]').getAttribute('aria-pressed') === 'true', 'appearance settings switch to light and mark the choice');
       check(localStorage.getItem('ouip.theme') === 'light' && OuipTheme.read() === 'light', 'light choice is remembered on this device');
       pick('dark');
-      check(document.documentElement.dataset.theme === 'dark' && token('--bg') === '#0f1115' && document.querySelector('[data-theme-choice="dark"]').getAttribute('aria-pressed') === 'true', 'appearance menu switches back to dark');
-      menu.open = true; document.querySelector('[data-accent-choice="indigo"]').click();
-      check(!document.documentElement.hasAttribute('aria-pressed') && menu.open && token('--accent') === '#7fb2ff' && document.querySelector('[data-accent-choice="indigo"]').getAttribute('aria-pressed') === 'true' && localStorage.getItem('ouip.accent') === 'indigo', 'accent swatch applies the dark value, stays open and is remembered');
-      pick('light'); check(token('--accent') === '#315bae' && document.querySelector('[data-accent-choice="indigo"] .swatch').style.getPropertyValue('--sw') === '#315bae', 'light uses its own accent value and the swatches follow');
-      menu.open = true; const custom = document.querySelector('[data-accent-custom]'); custom.value = '#ff0000'; custom.dispatchEvent(new Event('input', {bubbles:true}));
+      check(document.documentElement.dataset.theme === 'dark' && token('--bg') === '#212326' && document.querySelector('[data-theme-choice="dark"]').getAttribute('aria-pressed') === 'true', 'appearance settings switch back to dark');
+      document.querySelector('[data-accent-choice="teal"]').click();
+      check(token('--accent') === '#2fb3a3' && token('--accent-ink') === OuipTheme.accentFor('teal', 'dark').ink && document.querySelector('[data-accent-choice="teal"]').getAttribute('aria-pressed') === 'true' && localStorage.getItem('ouip.accent') === 'teal', 'accent swatch applies the dark value and is remembered');
+      pick('light'); check(token('--accent') === '#0b7666' && document.querySelector('[data-accent-choice="teal"] .swatch').style.getPropertyValue('--sw') === '#0b7666', 'light uses its own accent value and the swatches follow');
+      const custom = document.querySelector('[data-accent-custom]'); custom.value = '#ff0000'; custom.dispatchEvent(new Event('input', {bubbles:true}));
       check(token('--accent') === OuipTheme.accentFor('#ff0000', 'light').accent && document.querySelector('.accent-custom').dataset.selected === 'true' && OuipTheme.contrast(token('--accent'), '#ffffff') >= 4.5, 'custom accent is adjusted to stay readable');
-      menu.open = true; document.querySelector('[data-base-choice="kinari"]').click();
-      check(menu.open && token('--bg') === OuipTheme.baseOf('kinari').light.bg && document.documentElement.dataset.base === 'kinari' && document.querySelector('[data-base-choice="kinari"]').getAttribute('aria-pressed') === 'true' && localStorage.getItem('ouip.base') === 'kinari', 'base color applies the light value, stays open and is remembered');
-      pick('dark'); check(token('--bg') === OuipTheme.baseOf('kinari').dark.bg && OuipTheme.contrast(token('--accent'), token('--surface')) >= 4.5, 'dark uses the base dark value and the accent stays readable on it');
-      menu.open = true; document.querySelector('[data-base-choice="charcoal"]').click();
-      check(!document.documentElement.style.getPropertyValue('--bg') && token('--bg') === '#0f1115', 'default base falls back to the stylesheet');
-      document.querySelector('[data-accent-choice="celadon"]').click(); pick('dark');
-      check(!document.documentElement.style.getPropertyValue('--accent') && token('--accent') === '#5fd0bb', 'default accent falls back to the stylesheet');
+      document.querySelector('[data-base-choice="beige"]').click();
+      check(token('--bg') === OuipTheme.baseOf('beige').light.bg && document.documentElement.dataset.base === 'beige' && document.querySelector('[data-base-choice="beige"]').getAttribute('aria-pressed') === 'true' && localStorage.getItem('ouip.base') === 'beige', 'base color applies the light value and is remembered');
+      pick('dark'); check(token('--bg') === OuipTheme.baseOf('beige').dark.bg && OuipTheme.contrast(token('--accent-ink'), token('--surface')) >= 4.5, 'dark uses the base dark value and the accent text stays readable on it');
+      document.querySelector('[data-base-choice="neutral"]').click();
+      check(!document.documentElement.style.getPropertyValue('--bg') && token('--bg') === '#212326', 'default base falls back to the stylesheet (Neutral)');
+      document.querySelector('[data-accent-choice="blue"]').click();
+      check(!document.documentElement.style.getPropertyValue('--accent') && token('--accent') === '#3791fc', 'default accent falls back to the stylesheet (Neutral accent-solid)');
       const strong = $('contrast-toggle');
-      menu.open = true; strong.checked = true; strong.dispatchEvent(new Event('change', { bubbles: true }));
-      check(document.documentElement.dataset.contrast === 'more' && localStorage.getItem('ouip.contrast') === 'more' && token('--fg') === '#f4f8f6', 'high contrast applies stronger text and is remembered');
+      strong.checked = true; strong.dispatchEvent(new Event('change', { bubbles: true }));
+      check(document.documentElement.dataset.contrast === 'more' && localStorage.getItem('ouip.contrast') === 'more' && token('--fg') === '#f6f8fa', 'high contrast applies stronger text and is remembered');
       strong.checked = false; strong.dispatchEvent(new Event('change', { bubbles: true }));
-      check(document.documentElement.dataset.contrast === 'normal' && token('--fg') === '#e4e6ec', 'high contrast can be turned off');
-      menu.open = false;
+      check(document.documentElement.dataset.contrast === 'normal' && token('--fg') === '#dee0e2', 'high contrast can be turned off');
+      click('[data-settings-tab="view"]');
+      check($('viewer').querySelector('[data-settings-pane="view"]').hidden === false && $('viewer').querySelector('[data-settings-pane="appearance"]').hidden === true, 'settings tabs switch panes');
+      click('#viewer [data-vclose]');
     }
     check([...document.querySelectorAll('#booktabs [role="tab"]')].every(tab => tab.querySelector(':scope > svg.icon') && tab.textContent.trim()), 'every settings tab has an icon and a text label');
     check($('booktabs').scrollWidth <= $('booktabs').clientWidth + 1, 'settings tabs with icons fit without sideways scrolling');
@@ -661,7 +665,7 @@ async function scenario() {
   console.log('smoke: start');
   const $ = (id) => document.getElementById(id);
   const click = (query) => { const b = document.querySelector(query); if (!b) throw Error("missing: " + query); b.click(); };
-  const wait = () => new Promise((r) => setTimeout(r, 350));
+  const wait = (ms = 60) => new Promise((r) => setTimeout(r, ms));
   const check = (ok, message) => { if (!ok) throw Error(message); };
   // 区切り線（data-sep）と操作の縁の距離を測る。--space-line 未満は失敗（2026-11-01）。
   // 線は、専用の要素・要素の罫線のすべてを数える。操作は、その線の要素自身を除く。
@@ -753,15 +757,11 @@ async function scenario() {
     }
     click('#ws-toggle'); await step(); scan('ボード'); click('#ws-toggle'); await step();
     $('share-menu').open = true; await step(); scan('共有メニュー'); $('share-menu').open = false;
-    $('theme-menu').open = true; await step(); scan('外観'); $('theme-menu').open = false;
+    click('#settings-btn'); await step(); scan('設定');
     click('#hist-btn'); await step(); scan('履歴');
     { const c = document.querySelector('#viewer [data-vclose]'); if (c) c.click(); } await step();
-    $('share-menu').open = true; await step(); click('#image-export-btn'); await step(); scan('画像の書き出し/人物選び');
+    $('share-menu').open = true; await step(); click('#image-export-btn'); await step(); scan('人物シートの書き出し/人物選び');
     { const c = document.querySelector('#viewer [data-vclose]'); if (c) c.click(); } await step();
-    click('#settings-btn'); await step(); scan('設定');
-    const closeSettings = document.querySelector('#viewer [data-vclose], #viewer [data-close]');
-    if (closeSettings) closeSettings.click(); else $('veil').hidden = true;
-    await step();
     click('[data-page="world"]'); await step();
     return window.__flatSeen;
   };
@@ -1030,7 +1030,7 @@ async function scenario() {
   check([...document.querySelectorAll('#f-free [data-tk]')].map((i) => i.value).join('/') === '性別/身分/誕生日', 'default free tags');
   {
     const note = [...document.querySelectorAll('.tag-layer-note')].map((p) => p.textContent).join('');
-    check(note.includes('作品共通') && note.includes('一人ひとり') && note.includes('昇格'), '編集画面に共通タグと固有タグの使い分けを説明する文がある');
+    check(note.includes('作品共通') && note.includes('一人ひとり') && note.includes('昇格'), '編集画面に共通タグと固有タグの使い分けを説明する文がある（1 文にまとめる）');
   }
   click('[data-attr-form-new]');
   document.querySelector('[data-new-attr-name]').value = '血液型';
@@ -1309,14 +1309,29 @@ async function scenario() {
   }
   click('#site-export-form [data-vclose]');
   check($('veil').hidden,'site export closes');
-  // 共有メニュー: 閲覧用ページ・画像・ボードを1か所にまとめる。
+  // 共有メニュー: 使う場面順（SNS・通話で見せる / 保存・身内へ受け渡す）の 2 グループ 6 操作。
   check($('share-menu')?.querySelector('summary')?.textContent.trim() === '共有', 'share menu is in the header');
   $('share-menu').open = true;
-  check(['site-export-btn','image-export-btn','board-export-btn','board-import-btn'].every(id => $(id)), 'share menu groups the four actions');
+  {
+    const ids = ['slide-export-btn','image-export-btn','board-slideshow-btn','site-export-btn','board-export-btn','board-import-btn'];
+    check(ids.every(id => $(id)), 'share menu groups the six actions');
+    const popButtons = [...$('share-menu').querySelectorAll('.menu-pop > button')].map(el => el.id);
+    check(JSON.stringify(popButtons) === JSON.stringify(ids), 'share menu orders actions by use case');
+  }
   check($('share-menu').closest('.tool-app') && $('settings-btn').closest('.tool-app') && $('save-btn').closest('.tool-data'), 'share sits with settings, apart from save and history');
   check(typeof globalThis.BoardShareUI?.exportShare === 'function' && typeof globalThis.BoardShareUI?.importShare === 'function', 'board share is reachable from the menu');
   await wait(); { const r = $('share-menu').querySelector('.menu-pop').getBoundingClientRect(); check(r.left >= -1 && r.right <= innerWidth + 1, `share menu stays within the viewport: ${Math.round(r.left)}-${Math.round(r.right)} of ${innerWidth}`); }
-  check($('site-export-btn').textContent.includes('アプリを持たない人') && $('image-export-btn').textContent.includes('SNS'), 'share menu explains each export');
+  check($('slide-export-btn').textContent.includes('概要スライドを書き出す') && $('image-export-btn').textContent.includes('人物シートを書き出す'), 'share menu labels slide export and character sheet');
+  check($('board-slideshow-btn').textContent.includes('ボードをスライドショーで開く') && $('site-export-btn').textContent.includes('SNSへ直接貼れません'), 'share menu notes slideshow and HTML limit');
+  // ボード 0 件時はスライドショー・ボード書き出しが無効になり、理由が出る。
+  {
+    const prevBoard = structuredClone(S.board);
+    S.board = { items: [], links: [] };
+    refreshShareMenu();
+    check($('board-slideshow-btn').disabled && $('board-export-btn').disabled && $('share-note').textContent.includes('ボードに項目がない'), 'share menu disables board slideshow and export when board is empty');
+    S.board = prevBoard;
+    refreshShareMenu();
+  }
   const shareSummary = $('share-menu').querySelector('summary');
   shareSummary.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   check(!$('share-menu').open && document.activeElement === shareSummary, 'Escape closes the share menu and returns focus');
@@ -1353,12 +1368,54 @@ async function scenario() {
   const beforeSheet=JSON.stringify(await ouip.load());
   $('sheet-form').requestSubmit(); for (let i=0;i<80 && !$('veil').hidden;i++) await wait();
   check($('veil').hidden && $('toast').textContent.includes('枚を書き出しました') && JSON.stringify(await ouip.load())===beforeSheet,'sheet export saves images without changing data');
-  // 各画面からの書き出し（2026-10-27）: 人物の詳細・関係図・地図・組織から、その対象だけを選んだ状態で開く。
+  // キャラ詳細画面へは書き出しボタンを置かない（2026-10-26 決定を維持）。
   click('[data-kind="人物"]'); click(`[data-entry="${person.id}"]`);
-  check(document.querySelector(`#drawer [data-sheet-export="${person.id}"]`), 'person detail offers image export');
-  click(`#drawer [data-sheet-export="${person.id}"]`); await wait();
-  check(!$('veil').hidden && $('sheet-form') && $('viewer').textContent.includes(person.name), 'image export opens from the person detail for that person');
-  click('[data-vclose]'); click('[data-close]');
+  check(!document.querySelector('#drawer [data-sheet-export]'), 'person detail does not place a sheet export button');
+  click('[data-close]');
+  // 概要スライド書き出し画面の開閉・縦横比切替・章チェック・空状態・Esc でフォーカス復元。
+  $('share-menu').open = true;
+  click('#slide-export-btn');
+  const slideImage = () => document.querySelector('#slide-stage .slide-preview-img');
+  for (let i = 0; i < 80 && !slideImage()?.naturalWidth; i++) await wait();
+  check(!$('veil').hidden && $('slide-export-form') && document.querySelector('[name="slide-size"][value="portrait"]').checked, 'slide export opens with default 4:5 portrait');
+  check(slideImage()?.naturalWidth === 1080 && slideImage().naturalHeight === 1350, 'slide preview renders exact 1080x1350 portrait');
+  check(!document.querySelector('[data-slide-chap="stories"]').checked, 'stories chapter starts unchecked by default');
+  {
+    const landscape = document.querySelector('[name="slide-size"][value="landscape"]');
+    landscape.checked = true; landscape.dispatchEvent(new Event('change', { bubbles: true }));
+    for (let i = 0; i < 80 && slideImage()?.naturalWidth !== 1600; i++) await wait();
+    check(slideImage()?.naturalWidth === 1600 && slideImage().naturalHeight === 900, 'slide preview switches to 1600x900 landscape');
+    const portrait = document.querySelector('[name="slide-size"][value="portrait"]');
+    portrait.checked = true; portrait.dispatchEvent(new Event('change', { bubbles: true }));
+    for (let i = 0; i < 80 && slideImage()?.naturalHeight !== 1350; i++) await wait();
+  }
+  {
+    const checkedBoxes = [...document.querySelectorAll('[data-slide-chap]:checked')];
+    for (const cb of checkedBoxes) { cb.checked = false; cb.dispatchEvent(new Event('change', { bubbles: true })); }
+    await wait();
+    check($('slide-count-pill').textContent === '0 / 20 枚' && $('slide-export-submit').disabled, 'unchecking all chapters shows empty state and disables export');
+    const coverCb = document.querySelector('[data-slide-chap="cover"]');
+    coverCb.checked = true; coverCb.dispatchEvent(new Event('change', { bubbles: true }));
+    for (let i = 0; i < 80 && !slideImage()?.naturalWidth; i++) await wait();
+    check(!$('slide-export-submit').disabled && $('slide-count-pill').textContent === '1 / 20 枚', 're-checking cover restores preview and export button');
+  }
+  (document.activeElement || $('slide-export-form')).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await wait();
+  check($('veil').hidden && document.activeElement === shareSummary, 'Escape closes slide export modal and returns focus to share menu');
+  // ボードに項目があるときは、共有メニューからボードのスライドショーを開いて終了できる。
+  {
+    const prevBoard = structuredClone(S.board);
+    S.board.items.push({ id: 'b-slide-smoke', type: 'memo', text: 'スライドショー確認用メモ', x: 80, y: 80 });
+    renderBoard();
+    $('share-menu').open = true;
+    check(!$('board-slideshow-btn').disabled, 'board slideshow button enables when board has items');
+    click('#board-slideshow-btn'); await wait();
+    check(BoardShareUI.state.mode === 'presentation', 'board slideshow opens from share menu');
+    BoardShareUI.setPresentation(false); await wait();
+    check(BoardShareUI.state.mode !== 'presentation', 'board slideshow closes cleanly');
+    S.board = prevBoard;
+    renderBoard();
+  }
   {
     const checkedItems = () => [...$('site-export-form').querySelectorAll('[data-site-item]:checked')].map(input => input.dataset.siteItem + ':' + input.value).sort();
     for (const [tab, key] of [['graphs', 'graphIds'], ['maps', 'mapIds']]) {
@@ -1415,7 +1472,7 @@ async function featureScenario(personId) {
   window.addEventListener('unhandledrejection', ev => console.error('APP REJ: ' + (ev.reason && (ev.reason.stack || ev.reason.message) || String(ev.reason))));
   const $ = id => document.getElementById(id);
   const click = q => { const el = document.querySelector(q); if (!el) throw Error('missing: ' + q); el.click(); };
-  const wait = () => new Promise(r => setTimeout(r, 350));
+  const wait = (ms = 60) => new Promise(r => setTimeout(r, ms));
   const set = (q, value) => { const el = document.querySelector(q); if (!el) throw Error('missing: ' + q); el.value = value; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); };
   let failures = 0, orgs = [], graphId;
   const check = (ok, label) => { if (!ok) { failures++; console.error('FEATURE FAILED: ' + label); } else console.log('FEATURE OK: ' + label); };
@@ -2589,7 +2646,7 @@ async function featureScenario(personId) {
     await s.saveAttributeViews([
       { id: 'view-basic', name: '基本', card: ['年齢', '所属', '体重'], detail: ['年齢', '身長', '体重', '所属'], filter: ['年齢', '所属'], filterPlace: 'left' },
     ]);
-    const main = path.resolve(__dirname, "../main.js");
+    const main = path.resolve(__dirname, "../main.ts");
     const harness = path.join(tmp, "main.cjs");
     const scenarioFile = path.join(tmp,'scenario.js');
     await fs.writeFile(scenarioFile, `${freeGraphScenario.toString()}\n${featureScenario.toString()}\n(${scenario.toString()})().catch(e=>{console.error('SMOKE FAILED: '+e.stack);window.__ouipFeatureFailures=(window.__ouipFeatureFailures||0)+1;})`);
